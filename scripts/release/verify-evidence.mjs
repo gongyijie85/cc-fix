@@ -17,6 +17,7 @@ const installerPath = path.join(root, "release", "installer", installerName);
 const checksumPath = path.join(evidenceRoot, `${installerName}.sha256`);
 const buildInfoPath = path.join(evidenceRoot, "build-info.json");
 const sbomPath = path.join(evidenceRoot, "sbom.cdx.json");
+const noticesPath = path.join(evidenceRoot, "THIRD-PARTY-NOTICES.md");
 
 async function readOrFail(filePath, label) {
   try {
@@ -26,11 +27,12 @@ async function readOrFail(filePath, label) {
   }
 }
 
-const [installer, buildInfoRaw, checksumRaw, sbomRaw] = await Promise.all([
+const [installer, buildInfoRaw, checksumRaw, sbomRaw, noticesRaw] = await Promise.all([
   readOrFail(installerPath, "installer"),
   readOrFail(buildInfoPath, "build-info"),
   readOrFail(checksumPath, "checksum file"),
   readOrFail(sbomPath, "SBOM"),
+  readOrFail(noticesPath, "third-party notices"),
 ]);
 
 const actual = createHash("sha256").update(installer).digest("hex");
@@ -39,6 +41,7 @@ const checksum = checksumRaw.toString("utf8").trim();
 const sbom = JSON.parse(sbomRaw.toString("utf8"));
 
 const failures = [];
+if (buildInfo.thirdPartyNoticesSha256 !== createHash("sha256").update(noticesRaw).digest("hex") || !noticesRaw.length) failures.push("third-party notices digest mismatch");
 if (buildInfo.version !== packageJson.version) failures.push("build-info version mismatch");
 if (buildInfo.installer?.sha256 !== actual) failures.push("build-info installer digest mismatch");
 if (checksum !== `${actual}  ${installerName}`) failures.push("checksum file mismatch");

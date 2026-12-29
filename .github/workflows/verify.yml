@@ -34,6 +34,7 @@ jobs:
       - run: pnpm release:validate
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:licenses
       - run: pnpm test:coverage
       - run: pnpm check:ci-gates
       - run: pnpm check:ci-vulns

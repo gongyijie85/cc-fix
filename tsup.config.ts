@@ -31,6 +31,8 @@ export default defineConfig({
   clean: true,
   splitting: true,
   sourcemap: true,
+  // License evidence is derived from the actual bundled npm inputs.
+  metafile: true,
   // 与 package.json engines >=20 对齐：npm 渠道承诺 Node 20+，语法按 Node 20 下沉。
   target: "node20",
   noExternal: [/^(chalk|commander|cli-table3)$/],

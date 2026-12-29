@@ -184,7 +184,7 @@ describe("release evidence verifier tamper fixtures (T28)", () => {
     buildInfoVersion: string;
     checksumLine: string;
     sbomFormat: string;
-    missing: "installer" | "build-info" | "checksum" | "sbom";
+    missing: "installer" | "build-info" | "checksum" | "sbom" | "notices";
   }> = {}) {
     const root = await makeTemporaryDirectory();
     await mkdir(path.join(root, "release", "installer"), { recursive: true });
@@ -197,9 +197,11 @@ describe("release evidence verifier tamper fixtures (T28)", () => {
 
     const digest = createHash("sha256").update(installerBytes).digest("hex");
     const buildInfoVersion = overrides.buildInfoVersion ?? "0.2.0-rc.1";
+    const notices = "Synthetic license fixture: permission notice and copyright";
+    await writeFile(path.join(root, "release", "evidence", "THIRD-PARTY-NOTICES.md"), notices);
     await writeFile(
       path.join(root, "release", "evidence", "build-info.json"),
-      JSON.stringify({ version: buildInfoVersion, installer: { sha256: digest } }),
+      JSON.stringify({ version: buildInfoVersion, installer: { sha256: digest }, thirdPartyNoticesSha256: createHash("sha256").update(notices).digest("hex") }),
       "utf8",
     );
     await writeFile(
@@ -224,7 +226,9 @@ describe("release evidence verifier tamper fixtures (T28)", () => {
           ? path.join(root, "release", "evidence", "build-info.json")
           : target === "checksum"
             ? path.join(root, "release", "evidence", `${installerName}.sha256`)
-            : path.join(root, "release", "evidence", "sbom.cdx.json");
+            : target === "notices"
+              ? path.join(root, "release", "evidence", "THIRD-PARTY-NOTICES.md")
+              : path.join(root, "release", "evidence", "sbom.cdx.json");
       await rm(file, { force: true });
     }
     return root;
@@ -269,8 +273,16 @@ describe("release evidence verifier tamper fixtures (T28)", () => {
     expect(result.stderr).toContain("invalid or empty CycloneDX SBOM");
   });
 
+  it("fails when the third-party license evidence is tampered", async () => {
+    const root = await fixtureEvidence();
+    await writeFile(path.join(root, "release", "evidence", "THIRD-PARTY-NOTICES.md"), "tampered");
+    const result = runNodeScript("release/verify-evidence.mjs", ["--root", root]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("third-party notices digest mismatch");
+  });
+
   it("fails closed when evidence files are missing", async () => {
-    for (const missing of ["installer", "build-info", "checksum", "sbom"] as const) {
+    for (const missing of ["installer", "build-info", "checksum", "sbom", "notices"] as const) {
       const root = await fixtureEvidence({ missing });
       const result = runNodeScript("release/verify-evidence.mjs", ["--root", root]);
       expect(result.status).toBe(1);

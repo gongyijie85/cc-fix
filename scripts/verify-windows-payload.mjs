@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyInventory } from "./release/third-party-licenses.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const payloadRoot = path.resolve(repositoryRoot, "release", "payload");
@@ -13,6 +14,11 @@ const writeMode = process.argv.includes("--write");
 // 将 runtime 与 redist 关键文件纳入必检，任何静默缺失都 fail-closed。
 const REQUIRED_PAYLOAD_FILES = [
   "CC-Fix.exe",
+  "LICENSE.txt",
+  "licenses/THIRD-PARTY-NPM-NOTICES.txt",
+  "licenses/THIRD-PARTY-NPM-INVENTORY.json",
+  "licenses/THIRD-PARTY-RUST-NOTICES.txt",
+  "licenses/THIRD-PARTY-RUST-INVENTORY.json",
   "bin/cc-fix.cmd",
   "core/index.js",
   "core/sidecar.js",
@@ -56,6 +62,15 @@ const missing = REQUIRED_PAYLOAD_FILES.filter((relative) => !present.has(relativ
 if (missing.length > 0) {
   console.error(`Windows payload is missing required files (fail-closed):\n- ${missing.join("\n- ")}`);
   process.exitCode = 1;
+}
+if (missing.length === 0) {
+  try {
+    await verifyInventory(path.join(payloadRoot, "licenses"), "NPM", path.join(payloadRoot, "core"));
+    await verifyInventory(path.join(payloadRoot, "licenses"), "RUST");
+  } catch (error) {
+    console.error("Third-party license inventory verification failed: " + error.message);
+    process.exitCode = 1;
+  }
 }
 const actual = Object.fromEntries(await Promise.all(files.map(async ({ absolute, relative }) => [relative, await digest(absolute)])));
 
