@@ -176,4 +176,4 @@ Windows 生命周期测试会在隔离的工作区目录和 APPDATA 中完成安
 
 ## 开源协议
 
-本项目使用 MIT License。第三方组件遵循各自协议，发布证据中的 `THIRD-PARTY-NOTICES.md` 提供组件清单。
+本项目自有代码使用 MIT License；第三方组件遵循各自协议。构建时从 esbuild 实际输出的输入文件收集 npm 原始许可和版权声明，Windows 打包从锁定的 Cargo 依赖图收集 Rust 原始许可，并随安装包、npm 包和发布证据提供完整声明（不以 SPDX 名称替代许可文本）。Node.js 与 Noto 字体保留原始许可证；WebView2 仍遵守微软再分发条款。缺少原始许可文件、存在未经审查的许可证（包括 GPL/未知自定义条款）、许可摘要篡改或 JS 产物与清单不匹配时，发布流程拒绝继续。CheckCC 是保留原始 MIT LICENSE 的研究参考副本，不随安装器或 npm 包发布。

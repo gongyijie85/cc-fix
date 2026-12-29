@@ -92,6 +92,14 @@ try {
   # these resources in the installer payload alongside core/ and runtime/.
   Copy-Item -LiteralPath 'assets' -Destination (Join-Path $PayloadRoot 'assets') -Recurse
   Copy-Item -LiteralPath $WebViewInstaller -Destination (Join-Path $PayloadRoot 'redist\MicrosoftEdgeWebView2RuntimeInstallerX64.exe')
+  # Full original license/notice texts, not merely SPDX identifiers.
+  Invoke-Native 'node.exe' @('scripts\release\third-party-licenses.mjs', 'verify-npm')
+  $LicenseRoot = Join-Path $PayloadRoot 'licenses'
+  New-Item -ItemType Directory -Force -Path $LicenseRoot | Out-Null
+  Copy-Item -LiteralPath 'dist\THIRD-PARTY-NPM-NOTICES.txt' -Destination $LicenseRoot
+  Copy-Item -LiteralPath 'dist\THIRD-PARTY-NPM-INVENTORY.json' -Destination $LicenseRoot
+  Invoke-Native 'node.exe' @('scripts\release\third-party-licenses.mjs', 'rust-installer')
+
 
   Invoke-Native 'node.exe' @('scripts\verify-windows-payload.mjs', '--write')
   Invoke-Native 'node.exe' @('scripts\verify-windows-payload.mjs')
