@@ -100,6 +100,9 @@ async function packageRoot(root, input) {
 }
 
 export async function collectNpm(root, metafile) {
+  // Windows temp paths can be short (8.3) names or directory junctions.
+  // Compare resolved paths on both sides, not a lexical root to a realpath.
+  root = await realpath(root);
   const packages = new Map();
   for (const output of Object.values(metafile.outputs ?? {})) {
     for (const [input, detail] of Object.entries(output.inputs ?? {})) {

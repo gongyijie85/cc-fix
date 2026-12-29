@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import os from "node:os";
-import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, readFile, symlink } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { collectNpm, collectCargo, writeInventory, verifyInventory } from "./third-party-licenses.mjs";
 
@@ -32,6 +32,26 @@ test("uses only npm packages actually represented in bundled output, including a
   const records = await collectNpm(root, metafile([[first, 5], [transitive, 4], [unused, 0]]));
   assert.deepEqual(records.map((p) => p.name), ["real-first", "real-transitive"]);
   assert.equal(records[0].notices[0].text, syntheticLicense);
+});
+
+test("canonicalizes a repository reached through a directory alias", async (t) => {
+  const root = await fixture(t);
+  const physical = path.join(root, "physical");
+  await mkdir(physical);
+  const file = await fakeNpm(physical, "aliased");
+  const alias = path.join(root, "alias");
+  await symlink(physical, alias, process.platform === "win32" ? "junction" : "dir");
+  const records = await collectNpm(alias, metafile([[file, 7]]));
+  assert.equal(records[0].name, "aliased");
+});
+
+test("rejects a package symlink escaping the canonical repository", async (t) => {
+  const root = await fixture(t);
+  const other = await fixture(t);
+  await fakeNpm(other, "escaped");
+  await mkdir(path.join(root, "node_modules"));
+  await symlink(path.join(other, "node_modules", "escaped"), path.join(root, "node_modules", "escaped"), process.platform === "win32" ? "junction" : "dir");
+  await assert.rejects(collectNpm(root, metafile([["node_modules/escaped/index.js", 7]])), /outside repository/);
 });
 
 test("fails closed when a package declares MIT but omits the original license file", async (t) => {
