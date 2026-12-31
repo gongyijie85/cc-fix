@@ -50,6 +50,10 @@ Name: "addpath"; Description: "将 CC-Fix CLI 添加到当前用户 PATH"; Group
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Excludes: "redist\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#PayloadDir}\redist\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"; Flags: dontcopy
+; 升级前兼容性兜底：旧版程序可能不认识新版状态 schema 或新增地区（返回 24/30），需用新包载荷复核预检。SolidCompression 会对相同文件去重。
+Source: "{#PayloadDir}\runtime\node.exe"; DestDir: "preflight\runtime"; Flags: dontcopy
+Source: "{#PayloadDir}\core\*"; DestDir: "preflight\core"; Flags: dontcopy recursesubdirs createallsubdirs
+Source: "{#PayloadDir}\native\*"; DestDir: "preflight\native"; Flags: dontcopy recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\CC-Fix"; Filename: "{app}\CC-Fix.exe"; WorkingDir: "{app}"
@@ -210,10 +214,44 @@ begin
   if not WizardSilent then MsgBox(Message, mbError, MB_OK);
 end;
 
+function RunBundledPreflight(var ResultCode: Integer): Boolean;
+var
+  PreflightNode, PreflightEntry, Parameters: String;
+begin
+  Result := False;
+  ResultCode := -1;
+  try
+    ExtractTemporaryFiles('preflight\runtime\node.exe');
+    ExtractTemporaryFiles('preflight\core\*');
+    ExtractTemporaryFiles('preflight\native\*');
+  except
+    Log('Failed to extract bundled preflight payload: ' + GetExceptionMessage);
+    exit;
+  end;
+  PreflightNode := ExpandConstant('{tmp}\preflight\runtime\node.exe');
+  PreflightEntry := ExpandConstant('{tmp}\preflight\core\index.js');
+  if (not FileExists(PreflightNode)) or (not FileExists(PreflightEntry)) then exit;
+  Parameters := '/D /S /C ""' + PreflightNode + '" "' + PreflightEntry + '" persist preflight --json"';
+  Result := Exec(ExpandConstant('{cmd}'), Parameters, ExpandConstant('{tmp}\preflight'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+function HandlePreflightResult(ResultCode: Integer; SourceLabel: String): Boolean;
+begin
+  if ResultCode = 0 then begin
+    Result := True;
+    exit;
+  end;
+  if (ResultCode = 43) or (ResultCode = 21) then
+    ReportSetupError('当前有未完成的 CC-Fix 恢复事务，已停止升级/修复。请先运行 cc-fix persist recover。')
+  else
+    ReportSetupError('无法校验现有 CC-Fix 状态（' + SourceLabel + '，退出码 ' + IntToStr(ResultCode) + '），已停止升级/修复。请先运行 cc-fix persist status 检查；若确认无未完成事务且旧版无法识别新版状态，可用 /PRESERVESTATE 卸载旧版后重装。');
+  Result := False;
+end;
+
 function InitializeSetup: Boolean;
 var
   Location, InstalledVersion, Launcher, Parameters: String;
-  ResultCode, VersionComparison: Integer;
+  ResultCode, NewResultCode, VersionComparison: Integer;
 begin
   Result := True;
   if not ExistingInstallLocation(Location, InstalledVersion) then exit;
@@ -237,10 +275,28 @@ begin
     Result := False;
     exit;
   end;
-  Parameters := '/D /S /C ""' + Launcher + '" persist preflight"';
-  Result := Exec(ExpandConstant('{cmd}'), Parameters, Location, SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
-  if not Result then
-    ReportSetupError('当前有未完成的 CC-Fix 恢复事务，已停止升级/修复。请先运行 cc-fix persist recover。');
+  Parameters := '/D /S /C ""' + Launcher + '" persist preflight --json"';
+  if not Exec(ExpandConstant('{cmd}'), Parameters, Location, SW_HIDE, ewWaitUntilTerminated, ResultCode) then begin
+    ReportSetupError('无法启动现有 CC-Fix 的升级前检查，已停止升级/修复。');
+    Result := False;
+    exit;
+  end;
+  if (ResultCode = 0) or (ResultCode = 43) or (ResultCode = 21) then begin
+    Result := HandlePreflightResult(ResultCode, '旧版预检');
+    exit;
+  end;
+  { 旧版返回 24/30 等非恢复阻塞错误时（例如旧版不认识 schemaVersion=2 或新增地区 tw），改用新包内置运行时复核；仍保持 fail-closed。 }
+  if (ResultCode = 24) or (ResultCode = 30) then begin
+    Log('Legacy persist preflight exited ' + IntToStr(ResultCode) + '; retrying with bundled preflight payload.');
+    if RunBundledPreflight(NewResultCode) then begin
+      Result := HandlePreflightResult(NewResultCode, '新版预检');
+      exit;
+    end;
+    ReportSetupError('旧版无法识别现有 CC-Fix 状态（退出码 ' + IntToStr(ResultCode) + '），且新包内置预检未能执行，已停止升级/修复。');
+    Result := False;
+    exit;
+  end;
+  Result := HandlePreflightResult(ResultCode, '旧版预检');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
