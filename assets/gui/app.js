@@ -489,7 +489,7 @@ function refresh() {
 }
 
 // ── 原有渲染逻辑 ──
-const REGION_LABELS = { us: "美国", eu: "欧洲", jp: "日本", sg: "新加坡" };
+const REGION_LABELS = { us: "美国", eu: "欧洲", jp: "日本", sg: "新加坡", tw: "台湾" };
 
 // 地区选项来自服务端（与 CLI --region 同一事实源）；失败时保留静态 us 项。
 // #89 渲染收敛：一次会话仅请求一次 /api/regions（首个成功结果即缓存），每次调用复用缓存填充，

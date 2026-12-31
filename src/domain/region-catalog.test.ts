@@ -35,4 +35,13 @@ describe('specific target timezones', () => {
       region: 'jp', active: { region: 'us', timezone: 'America/Los_Angeles' }, current: 'America/Los_Angeles',
     })).toBe('Asia/Tokyo');
   });
+
+  it('maps Taiwan to Taipei with en_US locale without carrying a US timezone', () => {
+    expect(getTargetRegion('tw')).toMatchObject({
+      code: 'tw', name: 'Taiwan', timezone: 'Asia/Taipei', winTimezone: 'Taipei Standard Time', lang: 'en_US.UTF-8', lcAll: 'en_US.UTF-8',
+    });
+    expect(resolveTargetTimezone({
+      region: 'tw', active: { region: 'us', timezone: 'America/New_York' }, current: 'America/Los_Angeles',
+    })).toBe('Asia/Taipei');
+  });
 });

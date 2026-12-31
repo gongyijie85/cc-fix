@@ -1,7 +1,7 @@
 // 操作日志 schema（T14）：版本化、追加式；v1 旧记录可读并规范化为 v2。
 // 领域词汇见 CONTEXT.md「操作日志」：快照负责可恢复，日志负责可追溯（ADR-0002）。
 import type { ProtectionHealth, ProtectedMode } from "../domain/protection.js";
-import type { RegionCode, RegionSource } from "../domain/region.js";
+import { REGION_CODES, type RegionCode, type RegionSource } from "../domain/region.js";
 
 export const HISTORY_SCHEMA_VERSION = 2;
 
@@ -71,7 +71,7 @@ const OUTCOMES: ReadonlySet<string> = new Set<HistoryOutcome>([
   "failed",
 ]);
 
-const REGIONS: ReadonlySet<string> = new Set<string>(["us", "eu", "jp", "sg"]);
+const REGIONS: ReadonlySet<string> = new Set<string>(REGION_CODES);
 
 function isTarget(value: unknown): value is HistoryTarget {
   if (typeof value !== "object" || value === null) return false;

@@ -1,4 +1,4 @@
-export const REGION_CODES = ["us", "eu", "jp", "sg"] as const;
+export const REGION_CODES = ["us", "eu", "jp", "sg", "tw"] as const;
 
 export type RegionCode = (typeof REGION_CODES)[number];
 export type RegionSource = "explicit" | "active" | "preferred" | "initial_default";

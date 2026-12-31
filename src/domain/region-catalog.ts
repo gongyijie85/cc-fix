@@ -20,6 +20,7 @@ export const REGION_TIMEZONES = {
   eu: [{ timezone: "Europe/London", winTimezone: "GMT Standard Time", label: "伦敦" }],
   jp: [{ timezone: "Asia/Tokyo", winTimezone: "Tokyo Standard Time", label: "东京" }],
   sg: [{ timezone: "Asia/Singapore", winTimezone: "Singapore Standard Time", label: "新加坡" }],
+  tw: [{ timezone: "Asia/Taipei", winTimezone: "Taipei Standard Time", label: "台北" }],
 } as const satisfies Record<RegionCode, readonly TargetTimezone[]>;
 
 export interface RegionCatalogEntry {
@@ -63,6 +64,14 @@ export const TARGET_REGIONS = {
     winTimezone: REGION_TIMEZONES.sg[0].winTimezone,
     lang: "en_SG.UTF-8",
     lcAll: "en_SG.UTF-8",
+  },
+  tw: {
+    code: "tw",
+    name: "Taiwan",
+    timezone: REGION_TIMEZONES.tw[0].timezone,
+    winTimezone: REGION_TIMEZONES.tw[0].winTimezone,
+    lang: "en_US.UTF-8",
+    lcAll: "en_US.UTF-8",
   },
 } satisfies Record<RegionCode, RegionCatalogEntry>;
 

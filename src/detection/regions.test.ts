@@ -16,6 +16,11 @@ describe("getTargetRegion", () => {
 
     const eu = getTargetRegion("eu");
     expect(eu.timezone).toBe("Europe/London");
+
+    const tw = getTargetRegion("tw");
+    expect(tw.timezone).toBe("Asia/Taipei");
+    expect(tw.winTimezone).toBe("Taipei Standard Time");
+    expect(tw.lang).toBe("en_US.UTF-8");
   });
 
   it("rejects unknown codes instead of silently falling back to US", () => {
@@ -24,8 +29,8 @@ describe("getTargetRegion", () => {
 });
 
 describe("TARGET_REGIONS", () => {
-  it("has exactly the four domain regions", () => {
-    expect(Object.keys(TARGET_REGIONS)).toEqual(["us", "eu", "jp", "sg"]);
+  it("has all five domain regions", () => {
+    expect(Object.keys(TARGET_REGIONS)).toEqual(["us", "eu", "jp", "sg", "tw"]);
   });
 
   it("each region has required fields", () => {

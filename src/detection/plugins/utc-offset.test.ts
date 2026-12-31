@@ -38,6 +38,22 @@ describe("utcOffsetPlugin", () => {
     expect(result.contribution).toBe(4);
   });
 
+  it("台北时区（UTC+8，精确匹配）判定为低风险", async () => {
+    state.offsetMinutes = 480;
+    const result = await utcOffsetPlugin.run({ targetTimezone: "Asia/Taipei", targetLang: "en_US" });
+    expect(result.value).toBe("UTC+08:00");
+    expect(result.risk).toBe("low");
+    expect(result.contribution).toBe(0);
+  });
+
+  it("台北目标在非 UTC+8 偏移下判定为中风险", async () => {
+    state.offsetMinutes = -480;
+    const result = await utcOffsetPlugin.run({ targetTimezone: "Asia/Taipei", targetLang: "en_US" });
+    expect(result.value).toBe("UTC-08:00");
+    expect(result.risk).toBe("medium");
+    expect(result.contribution).toBe(4);
+  });
+
   it("returns low risk for unknown timezone", async () => {
     const result = await utcOffsetPlugin.run({ targetTimezone: "Unknown/Timezone", targetLang: "en" });
     expect(result.risk).toBe("low");
