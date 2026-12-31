@@ -112,6 +112,28 @@ describe("createConsistencyPlugin", () => {
     expect(result.value).toBe("IP(US)≠目标(SG)");
   });
 
+  it("目标台北且 IP 国家为 TW 时一致", async () => {
+    state.timezone = "Asia/Taipei";
+    state.locale = "en-US";
+    const result = await createConsistencyPlugin(ipOf("TW")).run({
+      targetTimezone: "Asia/Taipei",
+      targetLang: "en_US",
+    });
+    expect(result.value).toBe("一致");
+    expect(result.risk).toBe("low");
+  });
+
+  it("目标台北且 IP 国家非 TW 时计入不一致", async () => {
+    state.timezone = "Asia/Taipei";
+    state.locale = "en-US";
+    const result = await createConsistencyPlugin(ipOf("US")).run({
+      targetTimezone: "Asia/Taipei",
+      targetLang: "en_US",
+    });
+    expect(result.risk).toBe("medium");
+    expect(result.value).toBe("IP(US)≠目标(TW)");
+  });
+
   it("目标伦敦且 IP 为欧洲国家时一致", async () => {
     state.timezone = "Europe/London";
     state.locale = "en-GB";

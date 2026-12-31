@@ -338,10 +338,10 @@ describe("POST /api/fix/on region validation", () => {
         error: {
           id: "INVALID_REGION",
           code: 400,
-          message: `Invalid explicit region; expected one of: us, eu, jp, sg`,
+          message: `Invalid explicit region; expected one of: us, eu, jp, sg, tw`,
           source: "explicit",
           value,
-          validRegions: ["us", "eu", "jp", "sg"],
+          validRegions: ["us", "eu", "jp", "sg", "tw"],
         },
       });
       expect(runtimeMocks.protect).not.toHaveBeenCalled();

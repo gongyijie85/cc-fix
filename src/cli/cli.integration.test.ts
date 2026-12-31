@@ -211,7 +211,7 @@ describe.skipIf(process.platform !== "win32")("spawned CLI region contract (#116
     const parsed = JSON.parse(stdout) as { schemaVersion: number; default: string; regions: Array<{ code: string }> };
     expect(parsed.schemaVersion).toBe(1);
     expect(parsed.default).toBe("us");
-    expect(parsed.regions.map((r) => r.code).sort()).toEqual(["eu", "jp", "sg", "us"]);
+    expect(parsed.regions.map((r) => r.code).sort()).toEqual(["eu", "jp", "sg", "tw", "us"]);
     await rm(root, { recursive: true, force: true });
   });
 

@@ -15,6 +15,7 @@ const EXPECTED_OFFSETS: Record<string, number> = {
   "Europe/Paris": 60,
   "Asia/Tokyo": 540,
   "Asia/Singapore": 480,
+  "Asia/Taipei": 480,
   "Asia/Hong_Kong": 480,
   "Asia/Shanghai": 480,
   "Australia/Sydney": 600,

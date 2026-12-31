@@ -23,6 +23,7 @@ const GEO_BY_TARGET_TIMEZONE: Readonly<Record<string, TargetGeography>> = {
   ...Object.fromEntries(REGION_TIMEZONES.us.map(({ timezone }) => [timezone, { kind: "country" as const, code: "US", label: "US" }])),
   "Asia/Tokyo": { kind: "country", code: "JP", label: "JP" },
   "Asia/Singapore": { kind: "country", code: "SG", label: "SG" },
+  "Asia/Taipei": { kind: "country", code: "TW", label: "TW" },
   "Europe/London": { kind: "area", countries: EU_COUNTRIES, label: "EU" },
 };
 
@@ -54,7 +55,7 @@ export function createConsistencyPlugin(ipIntel: IpIntelligence | null): Detecti
 
       // 检查 IP 国家与目标地区是否一致（如果有 IP 信息且目标时区在目录内）
       // 企业白名单内的 IP/ASN 不计入不一致（办公VPN豁免）
-      // #106：us/jp/sg 按期望国家精确比较；eu 目标接受欧洲国家集合，不再只校验 US。
+      // #106：us/jp/sg/tw 按期望国家精确比较；eu 目标接受欧洲国家集合，不再只校验 US。
       const geography = GEO_BY_TARGET_TIMEZONE[context.targetTimezone];
       if (ipCountry && ipIntel && geography !== undefined) {
         const corporate = (ipIntel?.ip && await isCorporateIp(ipIntel.ip)) || (ipIntel?.asn && await isCorporateAsn(ipIntel.asn));
